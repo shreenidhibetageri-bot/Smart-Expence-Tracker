@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Smart Expense Tracker Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            background: white;
+            width: 450px;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #5a67d8;
+        }
+
+        .summary {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f4f4f4;
+            border-radius: 10px;
+        }
+
+        .income { color: green; }
+        .expense { color: red; }
+
+        ul {
+            list-style: none;
+            padding: 0;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        li {
+            display: flex;
+            justify-content: space-between;
+            background: #f1f1f1;
+            margin: 6px 0;
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .delete-btn {
+            background: red;
+            border: none;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        canvas {
+            margin-top: 20px;
+        }
+
+        @media(max-width:500px){
+            .container{
+                width:100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Smart Expense Tracker Pro</h1>
+
+    <input type="text" id="desc" placeholder="Description">
+
+    <input type="number" id="amount" placeholder="Amount">
+
+    <input type="date" id="date">
+
+    <select id="category">
+        <option value="Salary">Salary</option>
+        <option value="Food">Food</option>
+        <option value="Travel">Travel</option>
+        <option value="Shopping">Shopping</option>
+        <option value="Other">Other</option>
+    </select>
+
+    <select id="type">
+        <option value="income">Income</option>
+        <option value="expense">Expense</option>
+    </select>
+
+    <button onclick="addTransaction()">Add Transaction</button>
+
+    <div class="summary">
+        <h3 class="income">Income: ₹ <span id="income">0</span></h3>
+        <h3 class="expense">Expense: ₹ <span id="expense">0</span></h3>
+        <h2>Balance: ₹ <span id="balance">0</span></h2>
+    </div>
+
+    <h3>Transactions</h3>
+    <ul id="list"></ul>
+
+    <canvas id="chart"></canvas>
+
+</div>
+
+<script>
+
+let transactions = JSON.parse(localStorage.getItem("expenseData")) || [];
+
+function saveData() {
+    localStorage.setItem("expenseData", JSON.stringify(transactions));
+}
+
+function addTransaction() {
+
+    let desc = document.getElementById("desc").value;
+    let amount = document.getElementById("amount").value;
+    let type = document.getElementById("type").value;
+    let category = document.getElementById("category").value;
+    let date = document.getElementById("date").value;
+
+    if(desc === "" || amount === "" || date === "") {
+        alert("Please fill all fields");
+        return;
+    }
+
+    transactions.push({
+        desc,
+        amount: parseFloat(amount),
+        type,
+        category,
+        date
+    });
+
+    saveData();
+    updateUI();
+
+    document.getElementById("desc").value = "";
+    document.getElementById("amount").value = "";
+    document.getElementById("date").value = "";
+}
+
+function deleteTransaction(index){
+    transactions.splice(index,1);
+    saveData();
+    updateUI();
+}
+
+function updateUI(){
+
+    let list = document.getElementById("list");
+    list.innerHTML = "";
+
+    let income = 0;
+    let expense = 0;
+
+    transactions.forEach((t,index)=>{
+
+        let li = document.createElement("li");
+        li.innerHTML = `
+            <div>
+                <b>${t.desc}</b><br>
+                ₹${t.amount} | ${t.category}<br>
+                <small>${t.date}</small>
+            </div>
+            <button class="delete-btn" onclick="deleteTransaction(${index})">X</button>
+        `;
+        list.appendChild(li);
+
+        if(t.type === "income") income += t.amount;
+        else expense += t.amount;
+    });
+
+    document.getElementById("income").innerText = income;
+    document.getElementById("expense").innerText = expense;
+    document.getElementById("balance").innerText = income - expense;
+
+    updateChart(income, expense);
+}
+
+let chart;
+
+function updateChart(income, expense){
+
+    if(chart) chart.destroy();
+
+    let ctx = document.getElementById("chart").getContext("2d");
+
+    chart = new Chart(ctx,{
+        type:'doughnut',
+        data:{
+            labels:['Income','Expense'],
+            datasets:[{
+                data:[income,expense],
+                backgroundColor:['#00c853','#d50000']
+            }]
+        }
+    });
+}
+
+updateUI();
+
+</script>
+
+</body>
+</html>
